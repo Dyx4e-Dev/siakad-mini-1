@@ -1,0 +1,164 @@
+
+from rich.console import Console
+from rich.panel import Panel
+from rich.table import Table
+from rich.prompt import Prompt
+
+from app.auth.login import login, logout
+from app.auth.session import session
+from app.modules.admin import create_user
+
+console = Console()
+
+
+def tampilkan_header():
+    console.clear()
+
+    console.print(
+        Panel(
+            "[bold cyan]SISTEM INFORMASI AKADEMIK[/bold cyan]\n"
+            "[white]SIAKAD CLI[/white]",
+            border_style="cyan",
+            padding=(1, 4)
+        )
+    )
+
+
+def halaman_login():
+    tampilkan_header()
+
+    console.print("[bold cyan]LOGIN PENGGUNA[/bold cyan]\n")
+
+    username = Prompt.ask("Username")
+    password = Prompt.ask("Password", password=True)
+
+    success, message = login(username, password)
+
+    if success:
+        console.print(f"\n[green]{message}[/green]")
+        return True
+
+    console.print(f"\n[red]{message}[/red]")
+    Prompt.ask("Tekan Enter untuk kembali", default="")
+    return False
+
+
+def tampilkan_menu_admin():
+    table = Table(title="DASHBOARD ADMIN")
+    table.add_column("No", justify="center")
+    table.add_column("Menu")
+
+    table.add_row("1", "Buat Akun Pengguna")
+    table.add_row("0", "Logout")
+
+    console.print(table)
+
+
+def dashboard_admin():
+    while session.is_authenticated():
+        tampilkan_header()
+
+        user = session.get_user()
+
+        console.print(
+            f"Selamat datang, [bold]{user['nama']}[/bold]"
+        )
+        console.print("[cyan]Role: ADMIN[/cyan]\n")
+
+        tampilkan_menu_admin()
+
+        pilihan = Prompt.ask("Pilih menu")
+
+        if pilihan == "1":
+            create_user()
+            Prompt.ask("\nTekan Enter untuk kembali", default="")
+
+        elif pilihan == "0":
+            logout()
+            break
+
+        else:
+            console.print("[red]Pilihan tidak valid.[/red]")
+            Prompt.ask("Tekan Enter untuk kembali", default="")
+
+
+def dashboard_dosen():
+    while session.is_authenticated():
+        tampilkan_header()
+
+        user = session.get_user()
+
+        console.print(
+            f"Selamat datang, [bold]{user['nama']}[/bold]"
+        )
+        console.print("[cyan]Role: DOSEN[/cyan]\n")
+
+        console.print("[yellow]Dashboard Dosen[/yellow]")
+        console.print("1. Jadwal Mengajar")
+        console.print("2. Data Mahasiswa")
+        console.print("3. Input Nilai")
+        console.print("0. Logout")
+
+        pilihan = Prompt.ask("Pilih menu")
+
+        if pilihan == "0":
+            logout()
+            break
+
+        console.print("[yellow]Fitur belum tersedia.[/yellow]")
+        Prompt.ask("Tekan Enter untuk kembali", default="")
+
+
+def dashboard_mahasiswa():
+    while session.is_authenticated():
+        tampilkan_header()
+
+        user = session.get_user()
+
+        console.print(
+            f"Selamat datang, [bold]{user['nama']}[/bold]"
+        )
+        console.print("[cyan]Role: MAHASISWA[/cyan]\n")
+
+        console.print("[yellow]Dashboard Mahasiswa[/yellow]")
+        console.print("1. Profil Mahasiswa")
+        console.print("2. Kartu Rencana Studi")
+        console.print("3. Jadwal Kuliah")
+        console.print("4. Lihat Nilai")
+        console.print("0. Logout")
+
+        pilihan = Prompt.ask("Pilih menu")
+
+        if pilihan == "0":
+            logout()
+            break
+
+        console.print("[yellow]Fitur belum tersedia.[/yellow]")
+        Prompt.ask("Tekan Enter untuk kembali", default="")
+
+
+def jalankan_dashboard():
+    role = session.get_user()["role"]
+
+    if role == "admin":
+        dashboard_admin()
+
+    elif role == "dosen":
+        dashboard_dosen()
+
+    elif role == "mahasiswa":
+        dashboard_mahasiswa()
+
+
+def main():
+    while True:
+        if not session.is_authenticated():
+            if not halaman_login():
+                continue
+
+        if session.is_authenticated():
+            jalankan_dashboard()
+
+
+if __name__ == "__main__":
+    main()
