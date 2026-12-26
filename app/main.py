@@ -8,6 +8,11 @@ from app.auth.login import login, logout
 from app.auth.session import session
 from app.modules.admin import create_user
 from app.modules.mahasiswa import lihat_profil, lihat_mata_kuliah
+from app.modules.mahasiswa import (
+    list_mahasiswa,
+    update_mahasiswa,
+    delete_mahasiswa
+)
 
 console = Console()
 
@@ -50,6 +55,9 @@ def tampilkan_menu_admin():
     table.add_column("Menu")
 
     table.add_row("1", "Buat Akun Pengguna")
+    table.add_row("2", "Lihat Data Mahasiswa")
+    table.add_row("3", "Ubah Data Mahasiswa")
+    table.add_row("4", "Hapus Data Mahasiswa")
     table.add_row("0", "Logout")
 
     console.print(table)
@@ -72,6 +80,18 @@ def dashboard_admin():
 
         if pilihan == "1":
             create_user()
+            Prompt.ask("\nTekan Enter untuk kembali", default="")
+
+        elif pilihan == "2":
+            list_mahasiswa()
+            Prompt.ask("\nTekan Enter untuk kembali", default="")
+
+        elif pilihan == "3":
+            update_mahasiswa()
+            Prompt.ask("\nTekan Enter untuk kembali", default="")
+
+        elif pilihan == "4":
+            delete_mahasiswa()
             Prompt.ask("\nTekan Enter untuk kembali", default="")
 
         elif pilihan == "0":

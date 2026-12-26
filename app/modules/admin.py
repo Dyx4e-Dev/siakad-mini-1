@@ -5,6 +5,7 @@ from app.services.access_control import require_role
 from rich.console import Console
 from rich.prompt import Prompt
 
+
 console = Console()
 
 
