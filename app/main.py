@@ -7,6 +7,7 @@ from rich.prompt import Prompt
 from app.auth.login import login, logout
 from app.auth.session import session
 from app.modules.admin import create_user
+from app.modules.mahasiswa import lihat_profil, lihat_mata_kuliah
 from app.modules.mahasiswa import (
     list_mahasiswa,
     update_mahasiswa,
@@ -129,45 +130,43 @@ def dashboard_dosen():
         Prompt.ask("Tekan Enter untuk kembali", default="")
 
 
+
+
 def dashboard_mahasiswa():
     while session.is_authenticated():
         tampilkan_header()
-
         user = session.get_user()
 
-        console.print(
-            f"Selamat datang, [bold]{user['nama']}[/bold]"
-        )
+        console.print(f"Selamat datang, [bold]{user['nama']}[/bold]")
         console.print("[cyan]Role: MAHASISWA[/cyan]\n")
-
         console.print("[yellow]Dashboard Mahasiswa[/yellow]")
+
         console.print("1. Profil Mahasiswa")
-        console.print("2. Kartu Rencana Studi")
-        console.print("3. Jadwal Kuliah")
-        console.print("4. Lihat Nilai")
+        console.print("2. Lihat Mata Kuliah")
+        console.print("3. Pengisian KRS")
+        console.print("4. Lihat KRS Saya")
+        console.print("5. Jadwal Perkuliahan")
+        console.print("6. Lihat Nilai")
+        console.print("7. Transkrip Nilai")
         console.print("0. Logout")
 
         pilihan = Prompt.ask("Pilih menu")
 
-        if pilihan == "0":
+        if pilihan == "1":
+            lihat_profil()
+            Prompt.ask("\nTekan Enter untuk kembali", default="")
+            
+        elif pilihan == "2":
+            lihat_mata_kuliah()
+            Prompt.ask("\nTekan Enter untuk kembali", default="")
+
+        elif pilihan == "0":
             logout()
             break
 
-        console.print("[yellow]Fitur belum tersedia.[/yellow]")
-        Prompt.ask("Tekan Enter untuk kembali", default="")
-
-
-def jalankan_dashboard():
-    role = session.get_user()["role"]
-
-    if role == "admin":
-        dashboard_admin()
-
-    elif role == "dosen":
-        dashboard_dosen()
-
-    elif role == "mahasiswa":
-        dashboard_mahasiswa()
+        else:
+            console.print("[yellow]Fitur belum tersedia.[/yellow]")
+            Prompt.ask("Tekan Enter untuk kembali", default="")
 
 
 def main():
@@ -176,8 +175,20 @@ def main():
             if not halaman_login():
                 continue
 
-        if session.is_authenticated():
-            jalankan_dashboard()
+        user = session.get_user()
+
+        if user["role"] == "admin":
+            dashboard_admin()
+
+        elif user["role"] == "dosen":
+            dashboard_dosen()
+
+        elif user["role"] == "mahasiswa":
+            dashboard_mahasiswa()
+
+        else:
+            console.print("[red]Role pengguna tidak dikenali.[/red]")
+            logout()
 
 
 if __name__ == "__main__":
