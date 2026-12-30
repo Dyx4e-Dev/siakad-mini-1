@@ -13,6 +13,10 @@ from app.modules.mahasiswa import (
     update_mahasiswa,
     delete_mahasiswa
 )
+from app.modules.krs import pengisian_krs, lihat_krs_saya, jadwal_perkuliahan
+from app.modules.nilai import lihat_nilai, transkrip_nilai
+
+
 
 console = Console()
 
@@ -159,10 +163,30 @@ def dashboard_mahasiswa():
         elif pilihan == "2":
             lihat_mata_kuliah()
             Prompt.ask("\nTekan Enter untuk kembali", default="")
-
+        
+        elif pilihan == "3":
+            pengisian_krs()
+            Prompt.ask("\nTekan Enter untuk kembali", default="")
+            
+        elif pilihan == "4":
+            lihat_krs_saya()
+            Prompt.ask("\nTekan Enter untuk kembali", default="")
+            
+        elif pilihan == "5":
+            jadwal_perkuliahan()
+            Prompt.ask("\nTekan Enter untuk kembali", default="")
+            
+        elif pilihan == "6":
+            lihat_nilai()
+            Prompt.ask("\nTekan Enter untuk kembali", default="")
+            
+        elif pilihan == "7":
+            transkrip_nilai()
+            Prompt.ask("\nTekan Enter untuk kembali", default="")
+                    
         elif pilihan == "0":
-            logout()
-            break
+                    logout()
+                    break
 
         else:
             console.print("[yellow]Fitur belum tersedia.[/yellow]")
