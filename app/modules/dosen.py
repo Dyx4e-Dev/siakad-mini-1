@@ -3,6 +3,7 @@ from rich.prompt import Prompt
 
 from app.core.database import get_connection
 from app.services.access_control import require_role
+from app.auth.session import session
 
 console = Console()
 
@@ -26,15 +27,64 @@ def dosen_menu():
         elif pilihan == "0":
             break
 
-
 def lihat_kelas():
     if not require_role("dosen"):
         return
 
+    user = session.get_user()
+    if not user or "id" not in user:
+        console.print("[red]Data sesi dosen tidak ditemukan.[/red]")
+        return
+
     conn = get_connection()
     try:
-        # TODO: sesuaikan nama tabel & kolom dengan skema di folder database/
-        console.print("[yellow]Fitur lihat kelas belum dihubungkan ke tabel.[/yellow]")
+        cursor = conn.cursor(dictionary=True)
+
+        cursor.execute(
+            "SELECT id, nidn, nama, prodi FROM dosen WHERE user_id = %s",
+            (user["id"],),
+        )
+        dosen = cursor.fetchone()
+        if not dosen:
+            console.print("[yellow]Profil dosen belum terdaftar.[/yellow]")
+            return
+
+        query = """
+            SELECT
+                kk.id,
+                kk.kode_kelas,
+                kk.nama_kelas,
+                kk.semester,
+                kk.tahun_ajaran,
+                mk.kode_mk,
+                mk.nama_mk,
+                mk.sks,
+                j.hari,
+                j.jam_mulai,
+                j.jam_selesai,
+                j.ruangan
+            FROM kelas_kuliah kk
+            JOIN mata_kuliah mk ON kk.mata_kuliah_id = mk.id
+            LEFT JOIN jadwal j ON j.kelas_id = kk.id
+            WHERE kk.dosen_id = %s
+            ORDER BY kk.tahun_ajaran DESC, kk.semester, kk.kode_kelas, j.hari, j.jam_mulai
+        """
+        cursor.execute(query, (dosen["id"],))
+        rows = cursor.fetchall()
+
+        if not rows:
+            console.print("[yellow]Belum ada kelas yang diampu.[/yellow]")
+            return
+
+        for row in rows:
+            jadwal_txt = (
+                f"{row['hari']} {row['jam_mulai']}-{row['jam_selesai']} ({row['ruangan']})"
+                if row["hari"]
+                else "Jadwal belum diatur"
+            )
+            console.print(
+                f"{row['kode_kelas']} | {row['kode_mk']} - {row['nama_mk']} ({row['sks']} SKS) | {jadwal_txt}"
+            )
     finally:
         conn.close()
 
