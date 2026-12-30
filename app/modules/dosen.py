@@ -93,14 +93,30 @@ def lihat_mahasiswa_kelas():
     if not require_role("dosen"):
         return
 
-    kode_mk = Prompt.ask("Masukkan kode mata kuliah").strip()
+    user = session.get_user()
+    if not user or "id" not in user:
+        console.print("[red]Data sesi dosen tidak ditemukan.[/red]")
+        return
+
+    kode_mk = Prompt.ask("Masukkan kode mata kuliah").strip().upper()
     if not kode_mk:
         console.print("[red]Kode mata kuliah wajib diisi.[/red]")
         return
 
     conn = get_connection()
+    cursor = None
     try:
-       cursor = conn.cursor(dictionary=True)
+        cursor = conn.cursor(dictionary=True)
+
+        cursor.execute(
+            "SELECT id FROM dosen WHERE user_id = %s",
+            (user["id"],),
+        )
+        dosen = cursor.fetchone()
+        if not dosen:
+            console.print("[yellow]Profil dosen belum terdaftar.[/yellow]")
+            return
+
         query = """
             SELECT
                 krs.id AS krs_id,
@@ -117,18 +133,29 @@ def lihat_mahasiswa_kelas():
             JOIN mata_kuliah mk ON kk.mata_kuliah_id = mk.id
             LEFT JOIN nilai n ON n.krs_id = krs.id
             WHERE mk.kode_mk = %s
+              AND kk.dosen_id = %s
               AND krs.status = 'diambil'
             ORDER BY kk.nama_kelas, krs.mahasiswa_id
         """
-        cursor.execute(query, (kode_mk,))
+        cursor.execute(query, (kode_mk, dosen["id"]))
         rows = cursor.fetchall()
 
         if not rows:
-            console.print(f"[yellow]Tidak ada mahasiswa aktif untuk kode MK '{kode_mk}'.")
+            console.print(
+                f"[yellow]Tidak ada mahasiswa aktif untuk kode MK '{kode_mk}'.[/yellow]"
+            )
             return
 
-      for row in rows:
+        for row in rows:
+            nilai = row["nilai_akhir"] if row["nilai_akhir"] is not None else "-"
             console.print(
                 f"{row['kode_kelas']} | MHS ID: {row['mahasiswa_id']} | "
-                f"Status: {row['status']} | Nilai: {row['nilai_akhir'] or '-'}"
+                f"Status: {row['status']} | Nilai: {nilai}"
             )
+    except Exception as exc:
+        console.print(f"[red]Gagal memuat data mahasiswa kelas: {exc}[/red]")
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if conn is not None:
+            conn.close()
